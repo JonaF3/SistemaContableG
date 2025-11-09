@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block page_title %}Registrar Pago{% endblock %}
+{% block title %}Registrar Pago{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+    <div style="text-align: center; margin-bottom: 50px;">
+        <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);">
+            💳
+        </div>
+        <h2 style="color: #1e293b; font-size: 2.2em; font-weight: 700; margin-bottom: 10px;">Registrar Pago de Matrícula</h2>
+        <p style="color: #64748b; font-size: 1.1em;">
+            Ingresa los datos del comprobante bancario para registrar el pago
+        </p>
+    </div>
+
+    {% if proformas %}
+    <form method="POST" action="{{ url_for('registrar_pago') }}">
+        <!-- Fila 1: Selección de Proforma -->
+        <div class="form-row">
+            <div class="form-group" style="grid-column: span 2;">
+                <label for="numero_proforma">
+                    <span style="color: #ef4444;">*</span> Seleccionar Proforma a Pagar
+                </label>
+                <select id="numero_proforma" name="numero_proforma" required style="font-size: 1.05em;">
+                    <option value="">-- Seleccione la proforma --</option>
+                    {% for proforma in proformas %}
+                    <option value="{{ proforma.numero_proforma }}">
+                        {{ proforma.numero_proforma }} | {{ proforma.nombre_completo }} ({{ proforma.codigo_estudiante }}) | ${{ "%.2f"|format(proforma.monto) }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        
+        <!-- Fila 2: Comprobante y Fecha -->
+        <div class="form-row">
+            <div class="form-group">
+                <label for="numero_comprobante">
+                    <span style="color: #ef4444;">*</span> Número de Comprobante Bancario
+                </label>
+                <input type="text" id="numero_comprobante" name="numero_comprobante" required 
+                       placeholder="BCO-20250109-001">
+            </div>
+            
+            <div class="form-group">
+                <label for="fecha_pago">
+                    <span style="color: #ef4444;">*</span> Fecha del Pago
+                </label>
+                <input type="date" id="fecha_pago" name="fecha_pago" required 
+                    value="{{ fecha_hoy }}" max="{{ fecha_hoy }}">
+            </div>
+        </div>
+        
+        <!-- Información del Proceso -->
+        <div style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); padding: 25px; border-radius: 15px; margin: 30px 0; border-left: 5px solid #10b981;">
+            <div style="display: flex; align-items: start; gap: 15px;">
+                <div style="font-size: 2em;">ℹ️</div>
+                <div>
+                    <strong style="color: #065f46; font-size: 1.1em;">Proceso Automático</strong>
+                    <ul style="margin: 12px 0 0 20px; color: #065f46; line-height: 2;">
+                        <li>Se marcará la proforma como <strong>PAGADA</strong> en el sistema contable</li>
+                        <li>Se enviará notificación automática al <strong>Sistema Académico</strong></li>
+                        <li>El estudiante será <strong>MATRICULADO</strong> automáticamente</li>
+                        <li>El cambio de estado es <strong>inmediato e irreversible</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Vista Previa (opcional) -->
+        <div id="preview-card" style="display: none; background: white; border: 3px solid #10b981; border-radius: 15px; padding: 30px; margin: 30px 0;">
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h3 style="color: #065f46; font-size: 1.3em;">Vista Previa del Registro</h3>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <div>
+                    <div style="color: #64748b; font-size: 0.85em; font-weight: 600; margin-bottom: 5px;">PROFORMA</div>
+                    <div id="preview-proforma" style="color: #1e293b; font-size: 1.1em; font-weight: 700;"></div>
+                </div>
+                <div>
+                    <div style="color: #64748b; font-size: 0.85em; font-weight: 600; margin-bottom: 5px;">COMPROBANTE</div>
+                    <div id="preview-comprobante" style="color: #1e293b; font-size: 1.1em; font-weight: 700;"></div>
+                </div>
+                <div>
+                    <div style="color: #64748b; font-size: 0.85em; font-weight: 600; margin-bottom: 5px;">FECHA</div>
+                    <div id="preview-fecha" style="color: #1e293b; font-size: 1.1em; font-weight: 700;"></div>
+                </div>
+                <div>
+                    <div style="color: #64748b; font-size: 0.85em; font-weight: 600; margin-bottom: 5px;">ESTUDIANTE</div>
+                    <div id="preview-estudiante" style="color: #1e293b; font-size: 1.1em; font-weight: 700;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Botones de Acción -->
+        <div style="display: flex; gap: 15px; justify-content: center; margin-top: 40px;">
+            <button type="submit" style="min-width: 250px;">
+                ✓ Registrar Pago y Matricular
+            </button>
+            <a href="{{ url_for('index') }}" style="display: inline-flex; align-items: center; gap: 10px; padding: 16px 40px; background: #e2e8f0; color: #475569; border-radius: 12px; text-decoration: none; font-weight: 600; transition: all 0.3s ease;">
+                ← Cancelar
+            </a>
+        </div>
+    </form>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">✅</div>
+        <p><strong>No hay proformas pendientes de pago</strong></p>
+        <p style="margin-top: 10px; font-size: 0.95em;">Todas las proformas han sido pagadas o no hay estudiantes registrados</p>
+        <br>
+        <a href="{{ url_for('index') }}" class="btn-action" style="font-size: 1.1em; padding: 14px 30px;">
+            ← Volver al Dashboard
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Actualizar vista previa cuando cambien los campos
+document.getElementById('numero_proforma')?.addEventListener('change', updatePreview);
+document.getElementById('numero_comprobante')?.addEventListener('input', updatePreview);
+document.getElementById('fecha_pago')?.addEventListener('change', updatePreview);
+
+function updatePreview() {
+    const proformaSelect = document.getElementById('numero_proforma');
+    const comprobante = document.getElementById('numero_comprobante').value;
+    const fecha = document.getElementById('fecha_pago').value;
+    
+    if (proformaSelect.value && comprobante && fecha) {
+        const selectedOption = proformaSelect.options[proformaSelect.selectedIndex];
+        const text = selectedOption.text;
+        
+        // Extraer información
+        const parts = text.split('|');
+        const proforma = parts[0].trim();
+        const estudiante = parts[1] ? parts[1].trim() : '';
+        
+        // Mostrar vista previa
+        document.getElementById('preview-card').style.display = 'block';
+        document.getElementById('preview-proforma').textContent = proforma;
+        document.getElementById('preview-comprobante').textContent = comprobante;
+        document.getElementById('preview-fecha').textContent = new Date(fecha).toLocaleDateString('es-ES', { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric' 
+        });
+        document.getElementById('preview-estudiante').textContent = estudiante;
+    } else {
+        document.getElementById('preview-card').style.display = 'none';
+    }
+}
+
+// Estilo hover para el botón cancelar
+document.querySelector('a[href*="index"]').addEventListener('mouseover', function() {
+    this.style.background = '#cbd5e1';
+});
+document.querySelector('a[href*="index"]').addEventListener('mouseout', function() {
+    this.style.background = '#e2e8f0';
+});
+</script>
+
+<style>
+    @media (max-width: 768px) {
+        .form-row {
+            grid-template-columns: 1fr !important;
+        }
+        
+        .form-group[style*="grid-column"] {
+            grid-column: span 1 !important;
+        }
+    }
+</style>
+{% endblock %}
